@@ -19,7 +19,7 @@ See [DOCS.md](DOCS.md) for setup, credentials, network access and open items.
 | Property | Value |
 |---|---|
 | **Ketesa version** | `v1.6.0` |
-| **App version** | `0.2.4` |
+| **App version** | `0.2.5` |
 | **Port** | `8091` (basic-auth protected, LAN or VPN only) |
 | **Arch** | `amd64`, `aarch64` |
 
