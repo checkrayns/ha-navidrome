@@ -3,7 +3,7 @@
 <div align="center">
 
 [![GitHub Repo](https://img.shields.io/badge/GitHub-ha--apps-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/pol4rfuchs/ha-apps)
-[![Ketesa Version](https://img.shields.io/badge/Ketesa-v1.5.2-0DBD8B?style=for-the-badge&logo=matrix&logoColor=white)](https://github.com/etkecc/ketesa)
+[![Ketesa Version](https://img.shields.io/badge/Ketesa-v1.6.0-0DBD8B?style=for-the-badge&logo=matrix&logoColor=white)](https://github.com/etkecc/ketesa)
 [![Home Assistant App](https://img.shields.io/badge/Home%20Assistant-App-41BDF5?style=for-the-badge&logo=homeassistant&logoColor=white)](https://www.home-assistant.io/addons/)
 
 </div>
@@ -18,7 +18,7 @@ See [DOCS.md](DOCS.md) for setup, credentials, network access and open items.
 
 | Property | Value |
 |---|---|
-| **Ketesa version** | `v1.5.2` |
+| **Ketesa version** | `v1.6.0` |
 | **App version** | `0.2.4` |
 | **Port** | `8091` (basic-auth protected, LAN or VPN only) |
 | **Arch** | `amd64`, `aarch64` |
