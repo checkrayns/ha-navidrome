@@ -1,84 +1,58 @@
-# Navidrome — Home Assistant App
+# Navidrome (durci)
 
-Self-hosted music server with Subsonic/Airsonic API. Works with DSub, Symfonium, Ultrasonic, Feishin and any other Subsonic-compatible client.
+## Premier démarrage
 
----
+1. Placer la musique dans `/media/music`.
+2. Démarrer l'add-on et ouvrir l'interface (port 4533).
+3. Créer le compte administrateur **avant** d'ouvrir l'accès par le reverse proxy : le premier visiteur peut le créer.
 
-## Quick Start
+La bibliothèque est analysée au démarrage, puis toutes les 24 h.
 
-1. **Settings → Apps → App Store → ⋮ → Repositories**
-2. Add: `https://github.com/pol4rfuchs/ha-apps`
-3. Install **Navidrome** and set at minimum:
+## Réglages
 
-```yaml
-ND_MUSICFOLDER: "/media/music"
-```
+Il n'y a pas d'options dans l'interface. Les réglages sont dans la clé `environment:` de `config.yaml` : les changer demande une nouvelle version de l'add-on.
 
-4. Click **Start** and open the Web UI on port `4533`
-5. On first start, create your admin account in the browser
+| Réglage | Valeur |
+|---|---|
+| Musique | `/media/music` (lecture seule) |
+| Données | `/data` |
+| Analyse automatique | toutes les 24 h |
+| Transcodage par défaut | mp3 |
+| Partage, jukebox, Gravatar, Last.fm, ListenBrainz, télémétrie | désactivés |
+| Services externes | désactivés |
 
----
+Noms des variables : [documentation de Navidrome](https://www.navidrome.org/docs/usage/configuration/options/).
 
-## Music Folder Paths
+### Services externes
 
-| Source | Path |
-|--------|------|
-| USB / HDD via HA | `/media/...` |
-| SMB share (Samba app) | `/share/...` |
+`ND_ENABLEEXTERNALSERVICES: "false"` coupe toutes les intégrations externes de Navidrome :
 
----
+- Deezer, Last.fm et ListenBrainz : plus de photos ni de biographies d'artistes venues d'Internet, plus d'envoi des écoutes ;
+- la télémétrie ;
+- les pochettes de playlists M3U hébergées sur Internet ;
+- les images de fond de la page de connexion, remplacées par une image intégrée.
 
-## Configuration
+Les pochettes et images présentes dans vos fichiers restent affichées. Ce réglage ne concerne pas les plugins qu'un administrateur installerait.
 
-All options map 1:1 to [Navidrome environment variables](https://www.navidrome.org/docs/usage/configuration-options/).
+## Reverse proxy
 
-Key options:
+- N'exposer que le reverse proxy, en HTTPS. Ne jamais rediriger le port 4533 depuis Internet.
+- Navidrome ignore les en-têtes d'adresse du proxy : la limite de tentatives de connexion est donc commune à tous les visiteurs du proxy. Ajouter une limite par adresse dans le proxy.
+- Choisir un mot de passe long, différent de ceux des autres services de la machine.
 
-| Option | Default | Description |
-|--------|---------|-------------|
-| `ND_MUSICFOLDER` | `/media/music` | **Required.** Path to your music library. |
-| `ND_DATAFOLDER` | `/data` | Database location. The cache is not affected: it is always `/data/cache`. **Keep it under `/data`** (always persistent; part of the backup as long as neither the data folder nor a folder above it below `/data` ends like a backup exclude pattern, see "Backup and cache"). The mounts `/config` (the app's own configuration folder `app_config`, `/addon_configs/<slug>/` on the host), `/media`, `/share` and `/homeassistant` are persistent too but not part of the `/data` backup. Data is lost on restart only in paths that lie in the container's own file system, that is outside `/data` and these mounts. The former default `/config/addons_config/navidrome` is a subfolder of `/config`; its old data is migrated automatically at start, but only if a database lies there, `ND_DATAFOLDER` points somewhere else and no database exists at the new location yet. |
-| `ND_SCANNER_SCHEDULE` | `@every 24h` | When the library is scanned automatically. Allowed: an interval such as `@every 24h` or `@every 1h30m`, the descriptors `@hourly`, `@daily`, `@weekly`, `@monthly`, `@yearly`, or a cron expression with 5 or 6 fields (for example `0 3 * * *` = every day at 03:00). `0` switches the automatic scan off (checked with Navidrome 0.64.2: no periodic scan is scheduled). An invalid value would make Navidrome stop at start, so the app replaces it with `@every 24h` and writes a warning to its log; the check is coarse and does not test the value ranges inside a cron field. |
-| `log_level` | `info` | `trace / debug / info / warning / error`. Sets Navidrome's `ND_LOGLEVEL` (`warning` → `warn`) and the app's own log output. Replaces the former `ND_LOGLEVEL` option. |
-| `ND_EXTRA_MUSIC_FOLDERS` | — | Comma-separated extra music folders (e.g. `/share/music2,/media/usb/music`). Each existing folder is linked into `ND_MUSICFOLDER` at start. |
-| `ND_JUKEBOX_ENABLED` | `false` | Play audio on server hardware (requires sound device). |
+## Sauvegardes
 
-The app runs Navidrome as **root**; there is no `PUID`/`PGID` option. Last.fm API key/secret, Spotify credentials, external authentication and jukebox devices cannot be configured through the app options.
+- **Exclure `media` de la sauvegarde automatique de Home Assistant** (Paramètres → Système → Sauvegardes), sinon toute la musique y est copiée. La sauvegarder à part.
+- La sauvegarde de l'add-on contient la base (comptes, playlists, écoutes) et l'image construite localement. Les caches d'images et de transcodage sont exclus.
+- La chiffrer : avec le réglage par défaut de Navidrome, les mots de passe des comptes sont stockés dans la base avec une clé publique connue.
 
----
+## Limites connues
 
-## Troubleshooting
+- **Navidrome tourne en root dans le conteneur**, car `/data` appartient à root. Le profil AppArmor limite ce root : pas de capability, aucun programme lançable hors ffmpeg et ffprobe, écriture seulement dans `/data` et les fichiers temporaires.
+- Sans capability, un fichier de musique non lisible par root ou par « autres » (par exemple `0600` avec un autre propriétaire) est ignoré.
+- Les playlists et pochettes ne peuvent pas être écrites dans le dossier de musique.
+- Un terminal ouvert depuis l'hôte (`docker exec`) reste possible, mais il est soumis au même profil et presque inutilisable.
 
-| Problem | Fix |
-|---------|-----|
-| Web UI not loading | Check port `4533` is mapped in the Network tab |
-| Music not showing | Verify `ND_MUSICFOLDER` path is correct and readable |
-| Scan not running | Trigger manually: UI → Settings → Scan Library. Also check `ND_SCANNER_SCHEDULE`: `0` means no automatic scan, and an invalid value is replaced by `@every 24h` (see the app log). |
-| Track number empty for WAV files | Navidrome reads the track number of a WAV file from the RIFF INFO tag `IPRT`, not from `ITRK` (tested with Navidrome 0.64.2: `IPRT=7` shows track 7, `ITRK=4` shows none). WAV tags are limited in general; for albums prefer FLAC or MP3, where the track number (FLAC `TRACKNUMBER`, ID3 `TRCK`, also `1/3`) arrives normally. |
-| Client can't connect | Use Subsonic API URL: `http://[HA-IP]:4533` |
-| Admin user / library gone after restart (pre-v2.1.3) | `ND_DATAFOLDER` pointed to a non-persistent path. Update the app, then check the log for an automatic migration message. If your data was already lost, recreate the admin user once. |
+## Passer de l'add-on d'origine à celui-ci
 
-## Backup and cache
-
-The app always keeps its cache in `/data/cache`, independent of `ND_DATAFOLDER`. Home Assistant backups of this app contain `/data` with the database (`navidrome.db`, `-wal`, `-shm`), but only while two conditions hold: the data folder lies in `/data` (a data folder outside `/data`, for example in `app_config`, is not part of this statement), and neither the data folder nor any folder above it (below `/data`) has a path that ends like one of the patterns below, for example `/data/cache/images/aa/bb/db` is affected because its parent `/data/cache/images/aa/bb` matches (the app refuses to start otherwise). The regenerable cache files are not backed up. The paths below are relative to `/data` and name exactly what is left out:
-
-- `cache/images/??/??` (cover art cache; `??` means any two characters, in practice Navidrome's two-character hash folders `<xx>/<xx>`)
-- `cache/transcoding/??/??` (transcoding cache, same layout)
-
-Everything else stays in the backup: the empty first-level hash folders (`cache/images/<xx>/`, `cache/transcoding/<xx>/`), every file whose path neither ends like a pattern nor lies below a folder that does (for example a file directly in `cache/images` or `cache/transcoding`; a file `cache/images/aa/zz` does match and is left out), the marker files `cache/images/.nd-migrated` and `cache/transcoding/.nd-migrated`, `cache/backgrounds` and everything in `cache/plugins` (compiled plugin code and your own plugins, for example a file `wazero-demo.ndp`). An entry whose path ends like a pattern is missing completely, and so is everything below it (for example `cache/images/aa/bb/cover.jpg`). After a restore Navidrome rebuilds the caches on demand, so the first cover and transcoded requests are a little slower. The music files are not part of the backup either; they live in your media or share folder.
-
-**The Supervisor matches these patterns at the end of every path, not at `/data`.** A folder that ends like a pattern is left out of the backup with all its files, wherever it is (also an old cache below a custom data folder, for example `/data/music-db/cache/images/ab/cd/`, which is fine because that is only a cache). That would take the database with it if the data folder, or any folder above it below `/data`, ended like a pattern. So, if the data folder lies in `/data`, the app **refuses to start** in that case: it logs a `FATAL` message naming the folder and the pattern and exits; nothing is changed or deleted. Examples that are refused: `/data/cache/images/aa/bb`, `/data/xyz/cache/images/aa/bb`, `/data/cache/transcoding/ab/cd`, and any folder below them (a parent that ends like a pattern is enough). Use `/data` (the default) or another folder below `/data` such as `/data/music-db`. The check only applies to data folders under `/data` (a data folder elsewhere is not part of the `/data` backup) and only looks at the folder path, it does not follow symlinks.
-
-**Limitation:** the database is only part of the backup while the data folder does not end like one of these patterns. This also applies if only a parent folder matches: for the data folder `/data/cache/images/aa/bb/db` the parent `bb` ends like `cache/images/??/??`, so the whole subtree is left out of the backup and the app refuses to start. If you already have a database in such a folder or below one (for example from an earlier setup), the app does not start until you change `ND_DATAFOLDER`: stop the app, move `navidrome.db`, `navidrome.db-wal` and `navidrome.db-shm` to the new folder (for example `/data`), set `ND_DATAFOLDER` to it and start again. The app does not move or delete anything itself.
-
-A data folder in the cache folder whose path does not end like a pattern, for example `/data/cache` or `/data/cache/images`, is not refused and starts, but the database then sits next to the caches, so the app logs a warning. Use `/data` instead. A path that ends like a pattern, for example `/data/cache/images/aa/bb`, is refused (see above). A data folder that contains a newline (also at the end) or another control character is always refused, wherever it lies.
-
-**Update note:** before this change Navidrome put its cache in `<ND_DATAFOLDER>/cache`. With the default `/data` nothing changes. With another data folder, for example `/data/music-db`, the old cache stays on disk, is no longer used and is not touched; the app logs a hint, and you can delete the regenerable folders `<ND_DATAFOLDER>/cache/images` and `<ND_DATAFOLDER>/cache/transcoding` by hand. Do not delete anything else in the old cache folder, for example `plugins`. Navidrome fills the new cache in `/data/cache` on demand.
-
-## Local and external access
-
-**Local (LAN):** open `http://<ha-host>:4533`; Subsonic clients use the same URL. Access is protected by Navidrome's own login. There is no `ssl` option, so use a reverse proxy if you need HTTPS.
-
-**Access scope:** use port `4533` only in your LAN or over a VPN. The app has no Ingress, so this port is the only way in.
-
-**External (internet):** recommendation **ok, but only through a reverse proxy with TLS.** Never forward port `4533` directly. Public share links stay off (`ND_ENABLESHARING: false` by default), and the outgoing services (Last.fm, ListenBrainz, insights collector, Gravatar) are all off by default; keep them opt-in.
+Les données ne sont pas reprises : c'est un add-on distinct. Arrêter l'ancien avant de démarrer celui-ci, car ils utilisent le même port.

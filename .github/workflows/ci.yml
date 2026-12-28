@@ -1,0 +1,80 @@
+---
+name: CI
+
+# yamllint disable-line rule:truthy
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint et politique de sécurité
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Installer yamllint et PyYAML
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends yamllint python3-yaml
+      - name: YAML
+        run: /usr/bin/yamllint --strict .
+      - name: Dockerfile
+        # hadolint v2.18.0
+        run: >-
+          docker run --rm -i
+          hadolint/hadolint@sha256:e4093683fae651e75680fc691340cc9c1b800f207c9f7a87e60d25658bd8ae57
+          < navidrome/Dockerfile
+      - name: Montages, privilèges et version
+        env:
+          # PR : HEAD est le commit de fusion, son premier parent est main.
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+        run: /usr/bin/python3 .github/scripts/check_config.py --base "${BASE}"
+
+  build:
+    name: Build et démarrage (${{ matrix.arch }})
+    needs: lint
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            platform: linux/amd64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Installer AppArmor et PyYAML
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends apparmor python3-yaml
+      - name: Construire l'image
+        env:
+          ARCH: ${{ matrix.arch }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          version="$(/usr/bin/python3 -c 'import yaml; print(yaml.safe_load(open("navidrome/config.yaml"))["version"])')"
+          docker buildx build --load --platform "${PLATFORM}" \
+            --build-arg "BUILD_VERSION=${version}" --build-arg "BUILD_ARCH=${ARCH}" \
+            --tag navidrome-hardened:ci navidrome
+          test "$(docker inspect -f '{{index .Config.Labels "io.hass.version"}}' navidrome-hardened:ci)" = "${version}"
+          test "$(docker inspect -f '{{index .Config.Labels "io.hass.arch"}}' navidrome-hardened:ci)" = "${ARCH}"
+      - name: Démarrer et tester
+        run: bash .github/scripts/smoke_test.sh navidrome-hardened:ci

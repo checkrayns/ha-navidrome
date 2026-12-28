@@ -1,4 +1,0 @@
-#!/usr/bin/with-contenv bashio
-# Side process (pure backup loop) — a crash here must NOT take the whole
-# container down, only log. Postgres/MAS themselves keep running independently.
-bashio::log.warning "postgres-backup exited (exit code: ${1}) — MAS/Postgres keep running independently"
