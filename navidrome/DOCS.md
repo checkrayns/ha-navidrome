@@ -48,10 +48,10 @@ Les pochettes et images présentes dans vos fichiers restent affichées. Ce rég
 
 ## Limites connues
 
-- **Navidrome tourne en root dans le conteneur**, car `/data` appartient à root. Le profil AppArmor limite ce root : pas de capability, pas de shell, écriture seulement dans `/data` et les fichiers temporaires.
+- **Navidrome tourne en root dans le conteneur**, car `/data` appartient à root. Le profil AppArmor limite ce root : pas de capability, aucun programme lançable hors ffmpeg et ffprobe, écriture seulement dans `/data` et les fichiers temporaires.
 - Sans capability, un fichier de musique non lisible par root ou par « autres » (par exemple `0600` avec un autre propriétaire) est ignoré.
 - Les playlists et pochettes ne peuvent pas être écrites dans le dossier de musique.
-- Pas de terminal dans le conteneur : AppArmor bloque le shell.
+- Un terminal ouvert depuis l'hôte (`docker exec`) reste possible, mais il est soumis au même profil et presque inutilisable.
 
 ## Passer de l'add-on d'origine à celui-ci
 

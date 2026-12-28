@@ -93,10 +93,23 @@ denied="$(sudo dmesg | grep 'apparmor="DENIED"' || true)"
 for path in /media/music/x.mp3 /homeassistant/secret.txt; do
   [[ "${denied}" == *"name=\"${path}\""* ]] || fail "Aucun refus AppArmor pour ${path}"
 done
-for program in /bin/sh /usr/bin/curl /usr/bin/mpv; do
-  if docker run --rm "${security[@]}" --entrypoint "${program}" "${image}" --help > /dev/null 2>&1; then
-    fail "${program} est exécutable"
-  fi
+
+echo "== Programmes lancés depuis un processus confiné"
+# Docker lance le premier processus hors du profil : un shell peut donc servir
+# de point de départ. Il est ensuite confiné, comme le serait un Navidrome
+# compromis, et ne doit pouvoir lancer que les programmes autorisés.
+confined_exec() {
+  docker run --rm "${security[@]}" --entrypoint /bin/sh "${image}" -c '"$@"; exit $?' sh "$@" 2>&1
+}
+confined_exec /usr/bin/ffmpeg -version > /dev/null || fail "Témoin : ffmpeg devrait être exécutable"
+for program in /bin/busybox /usr/bin/curl /usr/bin/mpv /usr/bin/sqlite3 /lib/ld-musl-"$(uname -m)".so.1; do
+  status=0
+  output="$(confined_exec "${program}" --version)" || status=$?
+  # 126 : le programme existe, mais son exécution est refusée.
+  [[ "${status}" == "126" ]] || fail "${program} : code ${status} au lieu de 126 (${output})"
+  denied="$(sudo dmesg | grep 'apparmor="DENIED" operation="exec"' || true)"
+  [[ "${denied}" == *"name=\"${program}\""* ]] || fail "Aucun refus AppArmor pour ${program}"
+  echo "${program} : exécution refusée"
 done
 
 echo "Tous les tests ont réussi."
