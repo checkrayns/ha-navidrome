@@ -1,3 +1,5 @@
-name: "Pol4rFuchs HA Apps"
-url: "https://github.com/pol4rfuchs/ha-apps"
-maintainer: "Pol4rFuchs"
+---
+# Modifié par rapport à pol4rfuchs/ha-apps : pointe vers ce dépôt.
+name: "Navidrome durci pour Home Assistant"
+url: "https://github.com/checkrayns/ha-navidrome"
+maintainer: "checkrayns"

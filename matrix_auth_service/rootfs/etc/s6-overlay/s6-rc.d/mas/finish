@@ -1,2 +1,0 @@
-#!/usr/bin/with-contenv bashio
-bashio::log.warning "Matrix Authentication Service exited (exit code: ${1})"
