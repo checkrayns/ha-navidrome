@@ -29,11 +29,41 @@ EXPECTED = {
     "ports": {"4533/tcp": 4533},
 }
 IMAGE = re.compile(r"FROM deluan/navidrome:(\d+\.\d+\.\d+)@sha256:[0-9a-f]{64}")
-APPARMOR_FORBIDDEN = re.compile(
-    r"(?:^|\s)/(homeassistant|config|addon_configs|app_configs|share|ssl|backup|dev|run)\b"
-    r"|^\s*(capability|mount|ptrace|file|unix|dbus|userns|change_profile)\b"
-    r"|[uUpPcC]x,|unconfined\)"
-)
+# Contenu exact du profil, commentaires exclus. Changer apparmor.txt oblige à
+# changer aussi cette liste : l'élargissement d'un droit est ainsi visible.
+APPARMOR_RULES = """
+#include <tunables/global>
+profile navidrome_hardened flags=(attach_disconnected,mediate_deleted) {
+#include <abstractions/base>
+network inet stream,
+network inet6 stream,
+network inet dgram,
+network inet6 dgram,
+signal (receive) peer=unconfined,
+signal (receive) peer=runc,
+signal (send,receive) peer=@{profile_name},
+/app/ r,
+/app/navidrome mrix,
+/usr/bin/ffmpeg mrix,
+/usr/bin/ffprobe mrix,
+/lib/**.so* mr,
+/usr/lib/**.so* mr,
+/data/{,**} rwk,
+/media/{,**} r,
+/tmp/{,**} rwk,
+/var/tmp/{,**} rwk,
+/etc/{hosts,resolv.conf,nsswitch.conf} r,
+/etc/{passwd,group} r,
+/etc/ssl/{,**} r,
+/usr/share/ca-certificates/{,**} r,
+@{PROC}/@{pid}/{cgroup,mountinfo} r,
+@{PROC}/sys/net/core/somaxconn r,
+/sys/fs/cgroup/{,**/}cpu.max r,
+deny /etc/inittab r,
+deny /sys/kernel/mm/hugepages/ r,
+deny /sys/devices/system/node/ r,
+}
+""".strip().split("\n")
 
 
 def same(value, expected):
@@ -68,15 +98,26 @@ def check_dockerfile(text, version):
         yield f"config.yaml : version {version} incohérente avec l'image {match[1]}"
 
 
+def apparmor_rules(text):
+    """Lignes utiles du profil, espaces normalisés. `#include` n'est pas un commentaire."""
+    for line in text.split("\n"):
+        rule = " ".join(line.split())
+        if rule and not (rule.startswith("#") and not re.match(r"#\s*include", rule)):
+            yield rule
+
+
 def check_apparmor(text):
-    rules = [line for line in text.splitlines() if not line.lstrip().startswith("#")]
+    rules = list(apparmor_rules(text))
     for rule in rules:
-        if APPARMOR_FORBIDDEN.search(rule):
-            yield f"apparmor.txt : règle interdite `{rule.strip()}`"
-        if "/media" in rule and rule.split()[-1] != "r,":
-            yield f"apparmor.txt : /media doit rester en lecture seule `{rule.strip()}`"
-    if "complain" in "\n".join(rules):
-        yield "apparmor.txt : le mode complain est interdit"
+        if rule not in APPARMOR_RULES:
+            yield f"apparmor.txt : règle non autorisée `{rule}`"
+    for rule in APPARMOR_RULES:
+        if rule not in rules:
+            yield f"apparmor.txt : règle attendue absente `{rule}`"
+    if sorted(rules) == sorted(APPARMOR_RULES) and rules != APPARMOR_RULES:
+        yield "apparmor.txt : l'ordre des règles a changé"
+    elif len(rules) != len(set(rules)):
+        yield "apparmor.txt : règle en double"
 
 
 def check_layout(root):

@@ -6,7 +6,7 @@
   "enabledManagers": ["dockerfile", "github-actions", "custom.regex"],
   "automerge": false,
   "platformAutomerge": false,
-  "dependencyDashboard": {"enabled": false},
+  "dependencyDashboard": {"enabled": true},
   "minimumReleaseAge": "3 days",
   "internalChecksFilter": "strict",
   "customManagers": [
