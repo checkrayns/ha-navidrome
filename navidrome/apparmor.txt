@@ -50,4 +50,10 @@ profile navidrome_hardened flags=(attach_disconnected,mediate_deleted) {
   @{PROC}/@{pid}/{cgroup,mountinfo}           r,
   @{PROC}/sys/net/core/somaxconn              r,
   /sys/fs/cgroup/{,**/}cpu.max                r,
+
+  # Lectures tentées par Navidrome et ffmpeg, mais inutiles : refusées sans
+  # remplir le journal du système.
+  deny /etc/inittab                           r,
+  deny /sys/kernel/mm/hugepages/              r,
+  deny /sys/devices/system/node/              r,
 }
