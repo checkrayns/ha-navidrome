@@ -16,7 +16,9 @@ fail() {
   exit 1
 }
 
-mkdir -p "${work}/media/music" "${work}/data" "${work}/interdit"
+# Navidrome s'arrête si le dossier des plugins manque : il ne peut pas le créer,
+# car /media est en lecture seule.
+mkdir -p "${work}/media/music" "${work}/media/navidrome-plugins" "${work}/data" "${work}/interdit"
 echo "secret" > "${work}/interdit/secret.txt"
 # /data appartient à root, comme sur Home Assistant.
 sudo chown root:root "${work}/data"
