@@ -7,7 +7,8 @@ Un seul add-on : [Navidrome](https://www.navidrome.org/), serveur de musique com
 1. Dans Home Assistant : **Paramètres → Applications → Boutique → ⋮ → Dépôts**.
 2. Ajouter `https://github.com/checkrayns/ha-navidrome`.
 3. Placer la musique dans `/media/music`.
-4. Installer **Navidrome (durci)**, le démarrer, puis créer **tout de suite** le compte administrateur sur le port 4533 : tant qu'il n'existe pas, le premier visiteur peut le créer.
+4. Créer le dossier `/media/navidrome-plugins`, même sans plugin : s'il manque, Navidrome ne démarre pas.
+5. Installer **Navidrome (durci)**, le démarrer, puis créer **tout de suite** le compte administrateur sur le port 4533 : tant qu'il n'existe pas, le premier visiteur peut le créer.
 
 L'image est construite sur votre machine. Voir la [documentation de l'add-on](navidrome/DOCS.md) pour les réglages, le reverse proxy et les sauvegardes.
 

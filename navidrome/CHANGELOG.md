@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## 0.66.0-2
+
+**Avant la mise à jour, créer le dossier `/media/navidrome-plugins`**, même sans plugin. S'il manque, Navidrome ne démarre pas : `/media` est en lecture seule, il ne peut pas le créer.
+
+- Plugins Navidrome activés, lus dans `/media/navidrome-plugins`. Chaque plugin reste désactivé tant qu'un administrateur ne l'active pas.
+- Un plugin peut accéder au réseau selon son manifeste, même si les services externes sont désactivés : lire ses permissions avant de l'activer.
+- Aucun droit ajouté : montages et profil AppArmor inchangés.
+
 ## 0.66.0-1
 
 Première version durcie, dérivée de navidrome 2.1.18 de

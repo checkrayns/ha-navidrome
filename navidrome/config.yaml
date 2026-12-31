@@ -2,7 +2,7 @@
 # Modifié par rapport à pol4rfuchs/ha-apps : droits réduits au strict minimum.
 # Pas de clé "image" : le Supervisor construit l'add-on localement.
 name: Navidrome (durci)
-version: "0.66.0-1"
+version: "0.66.0-2"
 slug: navidrome_hardened
 description: Serveur de musique compatible Subsonic, avec des droits réduits au strict minimum
 url: https://github.com/checkrayns/ha-navidrome
@@ -38,3 +38,7 @@ environment:
   ND_LASTFM_ENABLED: "false"
   ND_LISTENBRAINZ_ENABLED: "false"
   ND_ENABLEINSIGHTSCOLLECTOR: "false"
+  # Dossier à créer à la main : /media est en lecture seule, et Navidrome
+  # s'arrête au démarrage s'il manque.
+  ND_PLUGINS_ENABLED: "true"
+  ND_PLUGINS_FOLDER: "/media/navidrome-plugins"
